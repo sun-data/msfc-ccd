@@ -74,6 +74,15 @@ class AbstractTestAbstractCamera(
         result = a.calibrate_temperature_adc_234(value)
         assert na.unit(result).is_equivalent(u.deg_C)
 
+    def test_calibrate_temperature_adc_234_nominal(
+        self,
+        a: msfc_ccd.abc.AbstractCamera,
+    ):
+        # The coefficients are those of a 10 kilohm thermistor,
+        # which reads 10 kilohms (816 counts) at 25 degrees Celsius.
+        result = a.calibrate_temperature_adc_234(816)
+        assert abs(result.to_value(u.deg_C) - 25) < 0.1
+
 
 @pytest.mark.parametrize(
     argnames="a",
