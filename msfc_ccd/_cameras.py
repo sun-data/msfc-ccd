@@ -116,7 +116,7 @@ class AbstractCamera(
         a = 0.0011275
         b = 0.00023441
         c = 0.000000086482
-        result = 1 / (a + (b * np.log(r)) + (c * np.log(r)) ** 3) * u.K
+        result = 1 / (a + (b * np.log(r)) + (c * np.log(r) ** 3)) * u.K
         result = result.to(u.deg_C, equivalencies=u.temperature())
         return result
 
