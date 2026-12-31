@@ -320,6 +320,7 @@ Inspect the header of an image.
     print(f"serial number:  {header.serial_number.ndarray}")
     print(f"exposure:       {header.timedelta.ndarray}")
     print(f"start:          {header.time_start.ndarray}")
+    print(f"end:            {header.time_end.ndarray}")
     print(f"FPGA temp:      {header.temperature_fpga.ndarray}")
 
 |

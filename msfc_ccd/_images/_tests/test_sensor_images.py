@@ -3,6 +3,8 @@ import weakref
 import pytest
 import numpy as np
 import astropy.units as u
+import astropy.io.fits
+import astropy.time
 import named_arrays as na
 import msfc_ccd
 from . import test_images
@@ -114,3 +116,38 @@ def test_from_fits_frees_buffer() -> None:
         assert buffer() is None
     finally:
         gc.enable()
+
+
+def test_from_fits_timestamp_is_end_of_exposure() -> None:
+    """
+    Check that the timestamp of each file is taken as the end of its exposure.
+
+    The flight computer stamps an image when the first packet of its readout
+    arrives, so the start of the exposure is the measured exposure time
+    before the timestamp.
+    """
+    path = na.ScalarArray(
+        ndarray=np.array(
+            [
+                msfc_ccd.samples.path_dark_esis1,
+                msfc_ccd.samples.path_fe55_esis1,
+            ]
+        ),
+        axes="time",
+    )
+    a = msfc_ccd.SensorData.from_fits(path=path, camera=_camera)
+
+    tolerance = 1 * u.ms
+
+    for index in path.ndindex():
+        header = astropy.io.fits.getheader(path[index].ndarray)
+        timestamp = astropy.time.Time(header["IMG_TS"], format="isot")
+        exposure = _camera.calibrate_timedelta_exposure(header["MEAS_EXP"])
+
+        assert exposure > 0 * u.s
+
+        time_end = a.inputs.time_end[index].ndarray
+        time_start = a.inputs.time_start[index].ndarray
+
+        assert abs(time_end - timestamp) < tolerance
+        assert abs(timestamp - time_start - exposure) < tolerance
