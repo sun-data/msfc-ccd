@@ -20,7 +20,14 @@ class ImageHeader(
     """The indices of each pixel in the image."""
 
     time_start: astropy.time.Time | na.AbstractScalar = dataclasses.MISSING
-    """The time in UTC at the start of the exposure."""
+    """
+    The time in UTC at the start of the exposure.
+
+    The cameras do not record this directly:
+    :meth:`~msfc_ccd.SensorData.from_fits` finds it by subtracting
+    :attr:`timedelta` from the timestamp of the image,
+    which the flight computer takes at the end of the exposure.
+    """
 
     timedelta: u.Quantity | na.AbstractScalar = dataclasses.MISSING
     """The measured exposure time of each image."""

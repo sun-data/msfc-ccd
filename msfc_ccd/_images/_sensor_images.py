@@ -147,6 +147,10 @@ class SensorData(
         path
             Either a single path or an array of paths pointing to the FITS files
             to load.
+            The ``IMG_TS`` keyword of each file is taken to be the end of the
+            exposure, since the flight computer stamps an image when the
+            first packet of its readout arrives, and the ``MEAS_EXP`` keyword
+            is subtracted from it to find the start of the exposure.
         camera
             A model of the camera used to capture these images.
         axis_x
@@ -158,7 +162,7 @@ class SensorData(
         """
         path = na.as_named_array(path)
 
-        time_start = na.ScalarArray.zeros(na.shape(path))
+        time_end = na.ScalarArray.zeros(na.shape(path))
 
         timedelta = np.empty_like(path, dtype=np.int64)
         timedelta_requested = np.empty_like(path, dtype=float) << u.s
@@ -199,7 +203,7 @@ class SensorData(
             # catching the errors, whose tracebacks form reference cycles that
             # keep this frame, and so `data`, alive until the garbage
             # collector next runs, long after this method returns.
-            time_start[index] = astropy.time.Time(header["IMG_TS"], format="isot").jd
+            time_end[index] = astropy.time.Time(header["IMG_TS"], format="isot").jd
             timedelta[index] = header["MEAS_EXP"]
             timedelta_requested[index] = header["IMG_EXP"] * u.ms
             serial_number[index] = header.get("CAM_SN")
@@ -246,12 +250,15 @@ class SensorData(
             y=pixel[axis_y],
         )
 
+        # The flight computer stamps each image when the first packet of its
+        # readout arrives, which is the end of the exposure, not the start.
         t = astropy.time.Time(
-            val=time_start.ndarray,
+            val=time_end.ndarray,
             format="jd",
         )
+        t = t - timedelta.ndarray_aligned(time_end.axes)
         t.format = "isot"
-        time_start.ndarray = t
+        time_start = na.ScalarArray(t, axes=time_end.axes)
 
         for axis in serial_number.shape:
             sn0 = serial_number[{axis: 0}]
